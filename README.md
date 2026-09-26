@@ -19,3 +19,13 @@ General questions or comments can be sent to [quatricsoftware@gmail.com](mailto:
 eZiTextTools uses the MIT license.
 
 Copyright (c) 2026 quatric
+
+## PS3 dictionary location
+
+Found on a PS3HEN + webMAN MOD console (26/09/2026): the Zi dictionaries
+live at `/dev_flash/data/dic/`, named `Zi8Dat<LANG>.z8d` (e.g.
+`Zi8DatPTBZ.z8d` for Brazilian Portuguese, `Zi8DatENUK.z8d` for English UK).
+Confirmed via FTP on the console's read-only flash partition. The
+container header differs from the Wii's `.zsd` TOC layout, but the
+watermark check ("zicorp" typed into the OSK) and the letter-frequency
+table in the header match the same Zi8 engine described above.
