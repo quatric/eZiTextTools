@@ -19,3 +19,11 @@ General questions or comments can be sent to [quatricsoftware@gmail.com](mailto:
 eZiTextTools uses the MIT license.
 
 Copyright (c) 2026 quatric
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
