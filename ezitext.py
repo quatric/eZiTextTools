@@ -148,10 +148,7 @@ class Charset:
     def parse(cls, data: bytes, record_offset: int) -> tuple["Charset", int]:
         region_size = struct.unpack_from(">H", data, record_offset + 2)[0]
         count = region_size // 3
-        values = [
-            struct.unpack_from(">H", data, record_offset + 4 + i * 2)[0]
-            for i in range(count)
-        ]
+        values = [struct.unpack_from(">H", data, record_offset + 4 + i * 2)[0] for i in range(count)]
         graph_offset = record_offset + cls.HEADER_SIZE + region_size
         header_bytes = data[record_offset:graph_offset]
         return cls(values, header_bytes), graph_offset
@@ -176,8 +173,22 @@ _FLAG_SIBLING_EXPLICIT = 0x08
 _FLAG_TERMINAL = 0x10
 
 _NODE_FLAGS = [
-    0x10, 0x01, 0x03, 0x14, 0x05, 0x07, 0x1C, 0x0D,
-    0x0F, 0x11, 0x13, 0x15, 0x17, 0x1D, 0x1F, 0x35,
+    0x10,
+    0x01,
+    0x03,
+    0x14,
+    0x05,
+    0x07,
+    0x1C,
+    0x0D,
+    0x0F,
+    0x11,
+    0x13,
+    0x15,
+    0x17,
+    0x1D,
+    0x1F,
+    0x35,
 ]
 
 # Reverse map: (child_state, sibling_state, terminal) -> flag-class high
@@ -252,12 +263,7 @@ class DawgReader:
         data = self.data
         if (data[offset] & 0x80) == 0:
             return (data[offset] << 8) | data[offset + 1]
-        return (
-            ((data[offset] & 0x7F) << 16)
-            + (data[offset + 1] << 8)
-            + 0x8000
-            + data[offset + 2]
-        )
+        return ((data[offset] & 0x7F) << 16) + (data[offset + 1] << 8) + 0x8000 + data[offset + 2]
 
     def _first_child(self, node_offset: int):
         data = self.data
@@ -368,9 +374,7 @@ class Dawg:
         self.cell_count = cell_count
 
     @classmethod
-    def build(
-        cls, words: list[str], charset: Charset, minify: bool = True
-    ) -> tuple["Dawg", list[str]]:
+    def build(cls, words: list[str], charset: Charset, minify: bool = True) -> tuple["Dawg", list[str]]:
         trie, skipped = cls._build_trie(words, charset)
         root_cell = cls._trie_to_cells(trie)
         if minify:
@@ -379,9 +383,7 @@ class Dawg:
         return cls(root_cell, len(order)), skipped
 
     @staticmethod
-    def _build_trie(
-        words: list[str], charset: Charset
-    ) -> tuple[_TrieNode, list[str]]:
+    def _build_trie(words: list[str], charset: Charset) -> tuple[_TrieNode, list[str]]:
         root = _TrieNode(-1)
         skipped: list[str] = []
         for word in words:
@@ -401,9 +403,7 @@ class Dawg:
         def chain(children: dict[int, _TrieNode]):
             head = previous = None
             for child in children.values():
-                cell = _DawgCell(
-                    child.char_index, child.terminal, chain(child.children), None
-                )
+                cell = _DawgCell(child.char_index, child.terminal, chain(child.children), None)
                 if previous is None:
                     head = cell
                 else:
@@ -650,9 +650,7 @@ class ZsdDictionary:
         dawg, skipped = Dawg.build(words, self.charset, minify=minify)
         new_record0 = self.charset.to_bytes() + dawg.to_bytes()
 
-        edits = [
-            (self._record_offset, self._record_offset + self._record_size, new_record0)
-        ]
+        edits = [(self._record_offset, self._record_offset + self._record_size, new_record0)]
         size_overrides = {DICTIONARY_RECORD: len(new_record0)}
 
         if blocklist is not None:
@@ -760,12 +758,13 @@ class ZndDictionary:
 # slice), so `atd extract` on System raises for now. The reading decoder is
 # exposed here and verified.
 
+
 # Shift-JIS byte classes.
-def _sj_kana(b: int) -> bool:   # half-width katakana (single byte)
+def _sj_kana(b: int) -> bool:  # half-width katakana (single byte)
     return 0xA1 <= b <= 0xDF
 
 
-def _sj_lead(b: int) -> bool:   # double-byte lead
+def _sj_lead(b: int) -> bool:  # double-byte lead
     return 0x81 <= b <= 0x9F or 0xE0 <= b <= 0xEF
 
 
@@ -784,18 +783,64 @@ def _jp_start(ch: str) -> bool:  # kanji, hiragana or katakana
 # reading decoder. Extracted & verified from the engine table at 0x80255BF8
 # (index = (byte - 0xA6) * 2). See atok_system_notes.py for the full trie format.
 KANA_TO_HIRAGANA = {
-    0xa6: 0x82f0, 0xa7: 0x829f, 0xa8: 0x82a1, 0xa9: 0x82a3, 0xaa: 0x82a5,
-    0xab: 0x82a7, 0xac: 0x82e1, 0xad: 0x82e3, 0xae: 0x82e5, 0xaf: 0x82c1,
-    0xb0: 0x815b, 0xb1: 0x82a0, 0xb2: 0x82a2, 0xb3: 0x82a4, 0xb4: 0x82a6,
-    0xb5: 0x82a8, 0xb6: 0x82a9, 0xb7: 0x82ab, 0xb8: 0x82ad, 0xb9: 0x82af,
-    0xba: 0x82b1, 0xbb: 0x82b3, 0xbc: 0x82b5, 0xbd: 0x82b7, 0xbe: 0x82b9,
-    0xbf: 0x82bb, 0xc0: 0x82bd, 0xc1: 0x82bf, 0xc2: 0x82c2, 0xc3: 0x82c4,
-    0xc4: 0x82c6, 0xc5: 0x82c8, 0xc6: 0x82c9, 0xc7: 0x82ca, 0xc8: 0x82cb,
-    0xc9: 0x82cc, 0xca: 0x82cd, 0xcb: 0x82d0, 0xcc: 0x82d3, 0xcd: 0x82d6,
-    0xce: 0x82d9, 0xcf: 0x82dc, 0xd0: 0x82dd, 0xd1: 0x82de, 0xd2: 0x82df,
-    0xd3: 0x82e0, 0xd4: 0x82e2, 0xd5: 0x82e4, 0xd6: 0x82e6, 0xd7: 0x82e7,
-    0xd8: 0x82e8, 0xd9: 0x82e9, 0xda: 0x82ea, 0xdb: 0x82eb, 0xdc: 0x82ed,
-    0xdd: 0x82f1, 0xde: 0x814a, 0xdf: 0x814b,
+    0xA6: 0x82F0,
+    0xA7: 0x829F,
+    0xA8: 0x82A1,
+    0xA9: 0x82A3,
+    0xAA: 0x82A5,
+    0xAB: 0x82A7,
+    0xAC: 0x82E1,
+    0xAD: 0x82E3,
+    0xAE: 0x82E5,
+    0xAF: 0x82C1,
+    0xB0: 0x815B,
+    0xB1: 0x82A0,
+    0xB2: 0x82A2,
+    0xB3: 0x82A4,
+    0xB4: 0x82A6,
+    0xB5: 0x82A8,
+    0xB6: 0x82A9,
+    0xB7: 0x82AB,
+    0xB8: 0x82AD,
+    0xB9: 0x82AF,
+    0xBA: 0x82B1,
+    0xBB: 0x82B3,
+    0xBC: 0x82B5,
+    0xBD: 0x82B7,
+    0xBE: 0x82B9,
+    0xBF: 0x82BB,
+    0xC0: 0x82BD,
+    0xC1: 0x82BF,
+    0xC2: 0x82C2,
+    0xC3: 0x82C4,
+    0xC4: 0x82C6,
+    0xC5: 0x82C8,
+    0xC6: 0x82C9,
+    0xC7: 0x82CA,
+    0xC8: 0x82CB,
+    0xC9: 0x82CC,
+    0xCA: 0x82CD,
+    0xCB: 0x82D0,
+    0xCC: 0x82D3,
+    0xCD: 0x82D6,
+    0xCE: 0x82D9,
+    0xCF: 0x82DC,
+    0xD0: 0x82DD,
+    0xD1: 0x82DE,
+    0xD2: 0x82DF,
+    0xD3: 0x82E0,
+    0xD4: 0x82E2,
+    0xD5: 0x82E4,
+    0xD6: 0x82E6,
+    0xD7: 0x82E7,
+    0xD8: 0x82E8,
+    0xD9: 0x82E9,
+    0xDA: 0x82EA,
+    0xDB: 0x82EB,
+    0xDC: 0x82ED,
+    0xDD: 0x82F1,
+    0xDE: 0x814A,
+    0xDF: 0x814B,
 }
 
 
@@ -813,13 +858,13 @@ def kana_reading_to_hiragana(kana: bytes) -> str:
             continue
         hi, lo = code >> 8, code & 0xFF
         nxt = kana[i + 1] if i + 1 < len(kana) else 0
-        if nxt == 0xDE:                       # dakuten
-            if kana[i] == 0xB3:               # う + ゛ -> ヴ (the one katakana case)
+        if nxt == 0xDE:  # dakuten
+            if kana[i] == 0xB3:  # う + ゛ -> ヴ (the one katakana case)
                 hi, lo = 0x83, 0x94
             else:
                 lo += 1
             i += 1
-        elif nxt == 0xDF:                     # handakuten
+        elif nxt == 0xDF:  # handakuten
             lo += 2
             i += 1
         out += bytes([hi, lo])
@@ -871,22 +916,24 @@ class AtdDictionary:
         i, n = 0x2DA, len(d)
         while i < n - 1:
             L = d[i]
-            if 1 <= L <= 24 and i + 1 + L <= n and all(_sj_kana(b) for b in d[i + 1:i + 1 + L]):
-                reading = d[i + 1:i + 1 + L]
+            if 1 <= L <= 24 and i + 1 + L <= n and all(_sj_kana(b) for b in d[i + 1 : i + 1 + L]):
+                reading = d[i + 1 : i + 1 + L]
                 j = i + 1 + L
                 sb = bytearray()
                 while j < n - 1:
                     b = d[j]
                     if _sj_lead(b) and _sj_trail(d[j + 1]):
-                        sb += d[j:j + 2]; j += 2
+                        sb += d[j : j + 2]
+                        j += 2
                     elif 0x30 <= b <= 0x7A and not _sj_kana(b):
-                        sb.append(b); j += 1
+                        sb.append(b)
+                        j += 1
                     else:
                         break
-                pair = (reading.decode("shift_jis", "replace"),
-                        sb.decode("shift_jis", "replace"))
+                pair = (reading.decode("shift_jis", "replace"), sb.decode("shift_jis", "replace"))
                 if pair not in seen:
-                    seen.add(pair); out.append(pair)
+                    seen.add(pair)
+                    out.append(pair)
                 i = max(j, i + 1)
             else:
                 i += 1
@@ -901,7 +948,7 @@ class AtdDictionary:
     #     runs; full surface coverage with an approximate (suffix) reading.
     def _extract_apot(self) -> list[tuple[str, str]]:
         d = self.data
-        u32 = lambda o: struct.unpack(">I", d[o:o + 4])[0]
+        u32 = lambda o: struct.unpack(">I", d[o : o + 4])[0]
         TRIE_LO, TRIE_HI, FILE_HI = 0x37D00, 0xEC900, len(d)
 
         jt: list[tuple[int, int]] = []
@@ -911,7 +958,8 @@ class AtdDictionary:
             ptr = (d[o + 1] << 16) | (d[o + 2] << 8) | d[o + 3]
             if not (0xA0 <= c <= 0xDF and 0x38000 < ptr < 0xEC000):
                 break
-            jt.append((c, ptr)); o += 4
+            jt.append((c, ptr))
+            o += 4
 
         def looks_node(off: int) -> bool:
             if off < TRIE_LO or off >= TRIE_HI:
@@ -924,13 +972,16 @@ class AtdDictionary:
             q = sp + 1
             suf = bytearray()
             while q < end and _sj_kana(d[q]):
-                suf.append(d[q]); q += 1
+                suf.append(d[q])
+                q += 1
             surf = bytearray()
             while q < end - 1:
                 if _sj_lead(d[q]) and _sj_trail(d[q + 1]):
-                    surf += d[q:q + 2]; q += 2
+                    surf += d[q : q + 2]
+                    q += 2
                 elif _sj_kana(d[q]):
-                    surf.append(d[q]); q += 1
+                    surf.append(d[q])
+                    q += 1
                 else:
                     break
             return bytes(suf), bytes(surf)
@@ -946,7 +997,7 @@ class AtdDictionary:
             for _ in range(cnt):
                 if p + 8 > FILE_HI:
                     break
-                key = d[p:p + 4]
+                key = d[p : p + 4]
                 sptr = u32(p + 4) & 0xFFFFFF
                 p += 8
                 rk = prefix + bytes(b for b in key[1:] if _sj_kana(b))
@@ -968,9 +1019,11 @@ class AtdDictionary:
         while i < FILE_HI - 1:
             b = d[i]
             if _sj_lead(b) and _sj_trail(d[i + 1]):
-                cur += d[i:i + 2]; i += 2
+                cur += d[i : i + 2]
+                i += 2
             elif _sj_kana(b):
-                cur.append(b); i += 1
+                cur.append(b)
+                i += 1
             else:
                 if len(cur) >= 2:
                     try:
@@ -984,11 +1037,10 @@ class AtdDictionary:
                             flatw.setdefault(s[k:], s[:k])
                     except UnicodeDecodeError:
                         pass
-                cur = bytearray(); i += 1
+                cur = bytearray()
+                i += 1
 
-        return [(exact.get(s) or flatw.get(s, ""), s)
-                for s in sorted(set(flatw) | set(exact))
-                if _jp_start(s[0])]
+        return [(exact.get(s) or flatw.get(s, ""), s) for s in sorted(set(flatw) | set(exact)) if _jp_start(s[0])]
 
 
 # =============================================================================
@@ -1018,20 +1070,14 @@ def cmd_zsd_build(args: argparse.Namespace) -> None:
     zsd = ZsdDictionary.load(args.input)
     words = _read_words(args.words)
     blocklist = _read_words(args.blocklist) if args.blocklist else None
-    data, cell_count, skipped = zsd.rebuild(
-        words, blocklist=blocklist, minify=not args.no_minify
-    )
+    data, cell_count, skipped = zsd.rebuild(words, blocklist=blocklist, minify=not args.no_minify)
     Path(args.output).write_bytes(data)
-    print(
-        f"{args.input}: {len(words)} words -> {cell_count} DAWG cells "
-        f"(minify={not args.no_minify})"
-    )
+    print(f"{args.input}: {len(words)} words -> {cell_count} DAWG cells (minify={not args.no_minify})")
     print(f"{len(zsd.data)} bytes -> {len(data)} bytes -> {args.output}")
     if blocklist is not None:
         print(f"blocklist replaced: {len(blocklist)} entries")
     if skipped:
-        print(f"skipped {len(skipped)} word(s) using characters outside the "
-              f"charset: {skipped[:20]}")
+        print(f"skipped {len(skipped)} word(s) using characters outside the charset: {skipped[:20]}")
 
 
 def cmd_zsd_dump_blocklist(args: argparse.Namespace) -> None:
@@ -1073,13 +1119,13 @@ def cmd_atd_extract(args: argparse.Namespace) -> None:
             for reading, surface in pairs:
                 f.write(f"{reading}\t{surface}\n")
     exact = sum(1 for r, _ in pairs if r)
-    print(f"{args.input}: extracted {len(pairs)} {atd.variant} entries "
-          f"({exact} with readings) -> {args.output}")
+    print(f"{args.input}: extracted {len(pairs)} {atd.variant} entries ({exact} with readings) -> {args.output}")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="ezitext.py", description=__doc__,
+        prog="ezitext.py",
+        description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     formats = parser.add_subparsers(dest="format", required=True)
@@ -1088,40 +1134,51 @@ def build_parser() -> argparse.ArgumentParser:
     zsd_actions = zsd.add_subparsers(dest="action", required=True)
 
     p = zsd_actions.add_parser("extract", help="dump every word to a text file")
-    p.add_argument("input"); p.add_argument("output")
+    p.add_argument("input")
+    p.add_argument("output")
     p.set_defaults(func=cmd_zsd_extract)
 
     p = zsd_actions.add_parser("build", help="rebuild record 0 (and optionally the blocklist) from a word list")
-    p.add_argument("input"); p.add_argument("words"); p.add_argument("output")
+    p.add_argument("input")
+    p.add_argument("words")
+    p.add_argument("output")
     p.add_argument("--blocklist", metavar="FILE", help="replace the profanity blocklist too")
     p.add_argument("--no-minify", action="store_true", help="emit a raw trie instead of a minified DAWG")
     p.set_defaults(func=cmd_zsd_build)
 
     p = zsd_actions.add_parser("dump-blocklist", help="export the profanity blocklist to a text file")
-    p.add_argument("input"); p.add_argument("output")
+    p.add_argument("input")
+    p.add_argument("output")
     p.set_defaults(func=cmd_zsd_dump_blocklist)
 
     p = zsd_actions.add_parser("set-blocklist", help="replace only the profanity blocklist")
-    p.add_argument("input"); p.add_argument("blocklist"); p.add_argument("output")
+    p.add_argument("input")
+    p.add_argument("blocklist")
+    p.add_argument("output")
     p.set_defaults(func=cmd_zsd_set_blocklist)
 
     znd = formats.add_parser("znd", help="auxiliary dictionary (.znd)")
     znd_actions = znd.add_subparsers(dest="action", required=True)
 
     p = znd_actions.add_parser("extract", help="dump every word to a text file")
-    p.add_argument("input"); p.add_argument("output")
+    p.add_argument("input")
+    p.add_argument("output")
     p.set_defaults(func=cmd_znd_extract)
 
     p = znd_actions.add_parser("build", help="build a .znd from a word list")
-    p.add_argument("input"); p.add_argument("output")
+    p.add_argument("input")
+    p.add_argument("output")
     p.set_defaults(func=cmd_znd_build)
 
     atd = formats.add_parser("atd", help="ATOK Japanese dictionary (.atd)")
     atd_actions = atd.add_subparsers(dest="action", required=True)
 
     p = atd_actions.add_parser("extract", help="dump reading/surface pairs to a TSV (variant auto-detected)")
-    p.add_argument("input"); p.add_argument("output")
-    p.add_argument("--surfaces-only", action="store_true", help="write one surface per line instead of reading<TAB>surface")
+    p.add_argument("input")
+    p.add_argument("output")
+    p.add_argument(
+        "--surfaces-only", action="store_true", help="write one surface per line instead of reading<TAB>surface"
+    )
     p.set_defaults(func=cmd_atd_extract)
 
     return parser
